@@ -1,0 +1,11 @@
+## Interface: 120005, 120007
+## Title: 한밤나는한방
+## Title-koKR: 한밤나는한방
+## Notes: Spec/gear auto swap, vault & Mythic+ info, dungeon teleport popup, party alerts and more.
+## Notes-koKR: 스펙 전환 시 장비·특성 자동 교체, 금고/쐐기 정보, 순간이동 팝업, 파티 알림까지 담은 올인원 편의 애드온
+## Author: 야드
+## Version: 2.0.0
+## IconTexture: Interface\Icons\Spell_Nature_Regeneration
+## SavedVariablesPerCharacter: SpecGearSwapDB
+## SavedVariables: HanbamAccountDB
+HanbamNaneunHanbang.lua
