@@ -1,0 +1,29 @@
+name: Publish addon release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - HanbamNaneunHanbang.toc
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build addon archive
+        run: python3 scripts/package.py
+      - name: Publish versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(python3 scripts/package.py --version)
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Increment the TOC version to publish."
+            exit 0
+          fi
+          gh release create "$tag" "dist/HanbamNaneunHanbang-$tag.zip" --target "$GITHUB_SHA" --title "$tag" --notes "한밤나는한방 $version"
+
