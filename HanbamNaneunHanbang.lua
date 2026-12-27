@@ -306,6 +306,19 @@ local sgsApplyGen = 0
 -- PLAYER_SPECIALIZATION_CHANGED가 뜨는 경우가 있어서, 스펙이 실제로 바뀐 이벤트만 처리하려고 씀
 local sgsLastSpec = nil
 
+-- 애드온에서 LoadConfig를 부르면 특성 적용 시전바가 오염(taint)될 수 있어서,
+-- 이미 그 특성 세트가 선택돼 있으면 아예 부르지 않음
+function SGSX.LoadTalent(configID)
+    local index = GetSpecialization()
+    local specID = index and GetSpecializationInfo(index)
+    if specID and C_ClassTalents.GetLastSelectedSavedConfigID(specID) == configID then return end
+    local result = C_ClassTalents.LoadConfig(configID, true)
+    if specID and result ~= Enum.LoadConfigResult.Error and C_ClassTalents.UpdateLastSelectedSavedConfigID then
+        C_ClassTalents.UpdateLastSelectedSavedConfigID(specID, configID)
+    end
+    return result
+end
+
 local sgsApplySeq = 0 -- DoApply가 불릴 때마다 증가. 늦게 도착한 이전 적용의 특성로드/검증 결과가 새 적용에 끼어드는 것 방지
 local function DoApply(spec, info)
     if InCombatLockdown() then
@@ -331,10 +344,10 @@ local function DoApply(spec, info)
         if mySeq ~= sgsApplySeq then return end -- 그새 더 새로운 적용이 시작됨 - 옛 특성을 다시 걸면 안 됨
         if InCombatLockdown() then return end
         if info.talent then
-            C_ClassTalents.LoadConfig(info.talent, true)
+            SGSX.LoadTalent(info.talent)
         end
         if info.pvpTalent then
-            pcall(C_ClassTalents.LoadConfig, info.pvpTalent, true)
+            pcall(SGSX.LoadTalent, info.pvpTalent)
         end
     end)
 
@@ -1803,7 +1816,7 @@ do
                 if not found then Say(("지정한 특성 세트 '%s'를 찾을 수 없습니다. 삭제됐다면 다시 지정해주세요."):format(entry.name or "?")); return end
             end
         end
-        local ok = pcall(C_ClassTalents.LoadConfig, entry.id, true)
+        local ok = pcall(SGSX.LoadTalent, entry.id)
         if ok then Say(("%s용 특성 세트 적용: %s"):format(ctxName, entry.name or "?"))
         else Say("특성 세트 적용에 실패했습니다.") end
     end
@@ -7368,7 +7381,7 @@ do
         local trail = url:match("[%.,;:!%?%)%]]+$") or ""
         if trail ~= "" then url = url:sub(1, #url - #trail) end
         if #url < 5 then return url .. trail end
-        return "|Hhburl:" .. url .. "|h|cff4da3ff[" .. url .. "]|r|h" .. trail
+        return "|Haddon:hanbamurl:" .. url .. "|h|cff4da3ff[" .. url .. "]|r|h" .. trail
     end
 
     local function Linkify(msg)
@@ -7437,26 +7450,11 @@ do
         StaticPopup_Show("HANBAM_COPY_URL", nil, nil, url)
     end
 
-    -- 채팅 링크 클릭 처리 (ItemRefTooltip 은 모르는 링크 타입을 여기로 넘김)
-    if type(SetItemRef) == "function" then
-        local origSetItemRef = SetItemRef
-        SetItemRef = function(link, text, button, chatFrame, ...)
-            if type(link) == "string" and link:sub(1, 6) == "hburl:" then
-                ShowCopy(link:sub(7))
-                return
-            end
-            return origSetItemRef(link, text, button, chatFrame, ...)
-        end
-    end
-    local origSetHyperlink = ItemRefTooltip.SetHyperlink
-    function ItemRefTooltip:SetHyperlink(link, ...)
-        if type(link) == "string" and link:sub(1, 6) == "hburl:" then
-            ShowCopy(link:sub(7))
-            self:Hide() -- 빈 툴팁이 남지 않게
-            return
-        end
-        return origSetHyperlink(self, link, ...)
-    end
+    -- 채팅 링크 클릭 처리: 블리자드 함수를 덮어쓰지 않고 addon 링크 콜백만 사용 (오염 방지)
+    EventRegistry:RegisterCallback("SetItemRef", function(_, link)
+        local url = type(link) == "string" and link:match("^addon:hanbamurl:(.*)")
+        if url then ShowCopy(url) end
+    end, SGSX)
 end
 
 -- ===== 신화+ 던전 창: 던전 축약 이름 / +단수 / 던전별 점수 표시 (do 블록으로 로컬 변수 격리) =====
@@ -9523,7 +9521,7 @@ do
             else
                 local okI, inInst, itype = pcall(IsInInstance)
                 local name, diff
-                pcall(function() name, _, diff = GetInstanceInfo() end)
+                pcall(function() local _; name, _, diff = GetInstanceInfo() end)
                 print("|cff00ff00[한밤나는한방]|r 구렁 아이템 진단")
                 print(("  켜짐=%s  인스턴스 안=%s  형식=%s  이름=%s  난이도번호=%s  구렁으로 인식=%s"):format(
                     tostring(Enabled()), tostring(okI and inInst), tostring(okI and itype), tostring(name), tostring(diff), tostring(InDelve())))
@@ -10400,7 +10398,7 @@ end
                 local rank = sid and SEASON_PRIORITY[sid] or 0
                 if r == 2 and sid and SEASON_MOVE[sid] then rank = rank + 10 end
                 if not best or rank > bestRank then
-                    best = { dn = dn, exp = Clean(a.expirationTime), count = Clean(a.applications) }
+                    best = { dn = dn, id = a.auraInstanceID, exp = Clean(a.expirationTime), count = Clean(a.applications) }
                     bestRank = rank
                 end
             end
@@ -10569,7 +10567,10 @@ end
         for r = 1, NROW do
             for _, c in pairs(cells[r]) do
                 if c:IsShown() then
-                    if c.exp and c.exp > 0 then
+                    if c.durObj then
+                        -- 비밀값은 계산하지 않고 그대로 글자에 넘김
+                        pcall(function() c.dur:SetFormattedText("%.0f", c.durObj:GetRemainingDuration()) end)
+                    elseif c.exp and c.exp > 0 then
                         local rem = c.exp - GetTime()
                         if rem < 0 then rem = 0 end
                         c.dur:SetText(rem >= 10 and string.format("%d", rem) or string.format("%.1f", rem))
@@ -10620,11 +10621,16 @@ end
             c.exp = info.exp
             local n = info.count
             c.cnt:SetText((type(n) == "number" and n > 1) and tostring(n) or "")
+            c.durObj = nil
+            pcall(function() c.durObj = C_UnitAuras.GetAuraDuration(UNITS[i], info.id) end)
+            pcall(function() c.cnt:SetText(C_UnitAuras.GetAuraApplicationDisplayCount(UNITS[i], info.id, 2, 999)) end)
+            c.dur:SetAlpha(1)
+            pcall(function() c.dur:SetAlphaFromBoolean(c.durObj:IsZero(), 0, 1) end)
             FillCell(c)
             c:Show()
             TickDuration()
         else
-            c.exp = nil
+            c.exp, c.durObj = nil, nil
             c:Hide()
         end
     end
@@ -10760,6 +10766,9 @@ end
         local cnt = textLayer:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
         cnt:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -2, 2)
         cnt:SetTextColor(1, 0.9, 0.3)
+        local numFont = select(1, GameFontNormal:GetFont())
+        dur:SetFont(numFont, 16, "OUTLINE")
+        cnt:SetFont(numFont, 16, "OUTLINE")
         c.bd, c.icon, c.cd, c.dim, c.name, c.dur, c.cnt = bd, icon, cd, dim, nm, dur, cnt
     end
 
@@ -11315,3 +11324,77 @@ do
         if last and IsInGroup() then SGSX.ShowPartyCard(last) else SGSX.PartyCardPreview() end
     end
 end
+
+-- ===== 업데이트 안내 =====
+-- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
+SGSX.NOTES = [[
+- 해제 아이콘에 남은 시간과 중첩 수 표시 수정
+- 특성 적용 시전바 오류 줄이기
+- 업데이트 안내 창 추가 (/hbnew 로 다시 보기)
+]]
+SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
+
+function SGSX.InitUpdateNotice()
+    local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    local version = getMeta("HanbamNaneunHanbang", "Version") or "0.0.0"
+    local frame
+
+    local function Show()
+        if not frame then
+            frame = CreateFrame("Frame", nil, UIParent, "BasicFrameTemplateWithInset")
+            frame:SetSize(420, 260)
+            frame:SetPoint("CENTER")
+            frame:SetFrameStrata("DIALOG")
+            local title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            title:SetPoint("TOP", 0, -5)
+            title:SetText("한밤나는한방 " .. version .. " 업데이트")
+            local body = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            body:SetPoint("TOPLEFT", 16, -36)
+            body:SetPoint("TOPRIGHT", -16, -36)
+            body:SetJustifyH("LEFT")
+            body:SetSpacing(5)
+            body:SetText(SGSX.NOTES)
+        end
+        frame:Show()
+    end
+    SLASH_HANBAMNEW1 = "/hbnew"
+    SlashCmdList["HANBAMNEW"] = Show
+
+    -- 버전 비교용 숫자 (2.3.0 -> 2003000)
+    local function Num(v)
+        local a, b, c = tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
+        return a and (a * 1000000 + b * 1000 + c) or 0
+    end
+    local PREFIX, lastSent, told = "HBVER", 0, false
+    C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+    local function Send()
+        if GetTime() - lastSent < 30 then return end
+        lastSent = GetTime()
+        if IsInGuild() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, version, "GUILD") end
+        if IsInGroup(LE_PARTY_CATEGORY_HOME) then pcall(C_ChatInfo.SendAddonMessage, PREFIX, version, "PARTY") end
+    end
+
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("PLAYER_LOGIN")
+    ev:RegisterEvent("GROUP_ROSTER_UPDATE")
+    ev:RegisterEvent("CHAT_MSG_ADDON")
+    ev:SetScript("OnEvent", function(_, event, prefix, msg)
+        if event == "PLAYER_LOGIN" then
+            C_Timer.After(5, function()
+                HanbamAccountDB = HanbamAccountDB or {}
+                if HanbamAccountDB.seenVersion ~= version then
+                    HanbamAccountDB.seenVersion = version
+                    Show()
+                end
+                Send()
+            end)
+        elseif event == "GROUP_ROSTER_UPDATE" then
+            Send()
+        elseif not told and not (issecretvalue and (issecretvalue(prefix) or issecretvalue(msg)))
+            and prefix == PREFIX and Num(msg) > Num(version) then
+            told = true
+            print("|cff00ff00[한밤나는한방]|r 새 버전 " .. msg .. " 이 있습니다. 게임 종료 후 업데이트하세요: " .. SGSX.URL)
+        end
+    end)
+end
+SGSX.InitUpdateNotice()
