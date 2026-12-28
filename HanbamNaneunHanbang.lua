@@ -522,7 +522,7 @@ HERO_TALENT_ICON_PATHS = {
     ["알드라치 파괴자"] = "talents-heroclass-demonhunter-aldrachireaver",
     ["지옥상흔"] = "talents-heroclass-demonhunter-felscarred",
     ["궤멸자"] = "talents-heroclass-demonhunter-annihilator",
-    ["공허상흔"] = "talents-heroclass-demonhunter-voidscarred",
+    ["공허상흔"] = "talents-heroclass-demonhunter-felscarred",
     ["숲의 수호자"] = "talents-heroclass-druid-keeperofthegrove",
     ["엘룬의 대행자"] = "talents-heroclass-druid-eluneschosen",
     ["발톱의 드루이드"] = "talents-heroclass-druid-druidoftheclaw",
@@ -11309,10 +11309,9 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
-SGSX.VERSION = "2.4.0" -- TOC 의 Version 과 같이 올릴 것
+SGSX.VERSION = "2.4.1" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 자동 업데이트와 롤백 도구 추가 (hanbam.bat)
-- 영웅특성 아이콘을 게임 기본 그림으로 변경 (/hbicon 으로 확인)
+- 공허상흔 아이콘이 안 나오던 문제 수정
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
