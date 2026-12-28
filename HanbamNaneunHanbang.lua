@@ -128,7 +128,7 @@ local function ShowPopup(specName, gearName, talentName, heroName, heroIcon, for
 
     local resolvedIcon = ResolveHeroIcon(heroName, heroIcon)
     if resolvedIcon then
-        popupHeroIcon:SetTexture(resolvedIcon)
+        popupHeroIcon:SetAtlas(resolvedIcon)
         popupHeroIcon:Show()
         popupHeroIconBorder:Show()
     else
@@ -175,7 +175,7 @@ local function RegisterCurrent(setName)
     }
     local specName = select(2, GetSpecializationInfo(specIndex))
     print(("|cff00ff00[한밤나는한방]|r %s%s 등록완료 - 장비: %s / 특성: %s%s%s")
-        :format(ResolveHeroIcon(heroName, heroIcon) and ("|T" .. ResolveHeroIcon(heroName, heroIcon) .. ":14:14:0:-1|t ") or "", specName, setName,
+        :format(ResolveHeroIcon(heroName, heroIcon) and (SGSX.HeroTag(ResolveHeroIcon(heroName, heroIcon), 14)) or "", specName, setName,
             db[specIndex].talentName or "?",
             heroName and (" / 영웅특성: " .. heroName) or "",
             pvpConfigID and " (PvP특성 포함)" or ""))
@@ -514,96 +514,77 @@ SPEC_ICON_PATHS = {
 }
 SGSX.SPEC_ICON_PATHS = SPEC_ICON_PATHS -- 등록 현황 창 등 다른 블록에서도 쓰려고 바깥에서도 보이게 함
 
--- 영웅특성도 숫자 fileID라 이 서버에서 안 그려짐 -> 이름으로 확실히 존재하는 아이콘에 수동 매핑.
--- inv_herotalent_* 는 블리자드가 영웅특성 전용으로 만든 진짜 아이콘 파일명(문자열)이라 숫자 ID보다 신뢰도 높음.
--- 그래도 이 서버 특유의 표기 차이(스펙명 등)가 있었던 적이 있어서 100% 보장은 아님 - 안 맞으면 알려주면 바로 수정.
+-- 영웅특성 아이콘은 파일 없이 게임에 들어있는 아틀라스를 씀
 HERO_TALENT_ICON_PATHS = {
-    -- 전사
-    ["거인"] = "Interface\\Icons\\inv_herotalent_colossus",
-    -- 죽음의 기사
-    ["죽음의 인도자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\죽음의 인도자.png",
-    -- 성기사
-    ["태양의 전령"] = "Interface\\Icons\\inv_herotalent_heraldofthesun",
-    ["기사단장"] = "Interface\\Icons\\inv_herotalent_templar",
-    -- 악마사냥꾼
-    ["지옥황폐화자"] = "Interface\\Icons\\inv_herotalent_felscarred",
-    -- 도적
-    ["어둠추적자"] = "Interface\\Icons\\inv_herotalent_deathstalker",
-    -- 수도사
-    ["조화의 명수"] = "Interface\\Icons\\inv_herotalent_masterofharmony",
-    ["천상의 인도자"] = "Interface\\Icons\\inv_herotalent_conduitofthecelestials",
-    ["천신의 대변자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\천신의 대변자.png",
-    -- 사냥꾼
-    ["어둠 순찰자"] = "Interface\\Icons\\inv_herotalent_darkranger",
-    ["순찰대장"] = "Interface\\Icons\\inv_herotalent_packleader",
-    -- 주술사
-    ["폭풍요술사"] = "Interface\\Icons\\inv_herotalent_stormbringer",
-    ["선조"] = "Interface\\Icons\\inv_herotalent_farseer",
-    -- 드루이드
-    ["정령의 수호자"] = "Interface\\Icons\\inv_herotalent_keeperofthegrove",
-    ["야생추적자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\야생추적자.png",
-    -- 마법사
-    ["태양격노"] = "Interface\\Icons\\inv_herotalent_sunfury",
-    ["비전술사"] = "Interface\\Icons\\inv_herotalent_spellslinger",
-    -- 흑마법사
-    -- 사제
-    ["신의 권능"] = "Interface\\Icons\\inv_herotalent_oracle",
-    -- 기원사
-    ["해방된 자"] = "Interface\\Icons\\inv_herotalent_flameshaper",
-
-
-    -- 직접 캡처한 아이콘(이 서버 표기 그대로 파일명 지음) - 이름 매칭 신뢰도 제일 높음
-    ["거신"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\거신.png",
-    ["공허술사"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\공허술사.png",
-    ["기만자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\기만자.png",
-    ["기사단"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\기사단.png",
-    ["무리의 지도자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\무리의 지도자.png",
-    ["발톱의 드루이드"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\발톱의 드루이드.png",
-    ["불꽃형성자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\불꽃형성자.png",
-    ["비늘사령관"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\비늘사령관.png",
-    ["빛의 대장장이"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\빛의 대장장이.png",
-    ["산레인"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\산레인.png",
-    ["산왕"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\산왕.png",
-    ["서리불꽃"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\서리불꽃.png",
-    ["선견자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\선견자.png",
-    ["성난태양"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\성난태양.png",
-    ["숲의 수호자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\숲의 수호자.png",
-    ["시간 감시자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\시간 감시자.png",
-    ["악마학자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\악마학자.png",
-    ["알드라치 파괴자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\알드라치 파괴자.png",
-    ["어둠순찰자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\어둠순찰자.png",
-    ["엘룬의 대행자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\엘룬의 대행자.png",
-    ["영혼 수확자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\영혼 수확자.png",
-    ["예언자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\예언자.png",
-    ["운명결속자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\운명결속.png",
-    ["음영파"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\음영파.png",
-    ["종말의 기수"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\종말의 기수.png",
-    ["주문술사"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\주문술사.png",
-    ["죽음추적자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\죽음추적자.png",
-    ["지옥상흔"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\지옥상흔.png",
-    ["집정관"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\집정관.png",
-    ["천신합일"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\천신의 대변자.png", -- 같은 영웅특성의 다른 표기, 같은 이미지 사용
-    ["태양의 사자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\태양의 사자.png",
-    ["토템술사"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\토템술사.png",
-    ["파수꾼"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\파수꾼.png",
-    ["폭풍인도자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\폭풍인도자.png",
-    ["학살자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\학살자.png",
-    ["지옥소환사"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\지옥소환사.png",
-    ["조화의 종사"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\조화의 종사.png",
-    -- 한밤(12.0)에서 추가된 악마사냥꾼 영웅특성: 궤멸자는 포식/복수, 공허상흔(구 지옥상흔)은 포식/파멸이 선택 가능
-    ["궤멸자"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\궤멸자.png",
-    ["공허상흔"] = "Interface\\AddOns\\HanbamNaneunHanbang\\icons\\공허상흔.png",
+    ["죽음의 인도자"] = "talents-heroclass-deathknight-deathbringer",
+    ["산레인"] = "talents-heroclass-deathknight-sanlayn",
+    ["종말의 기수"] = "talents-heroclass-deathknight-rideroftheapocalypse",
+    ["알드라치 파괴자"] = "talents-heroclass-demonhunter-aldrachireaver",
+    ["지옥상흔"] = "talents-heroclass-demonhunter-felscarred",
+    ["궤멸자"] = "talents-heroclass-demonhunter-annihilator",
+    ["공허상흔"] = "talents-heroclass-demonhunter-voidscarred",
+    ["숲의 수호자"] = "talents-heroclass-druid-keeperofthegrove",
+    ["엘룬의 대행자"] = "talents-heroclass-druid-eluneschosen",
+    ["발톱의 드루이드"] = "talents-heroclass-druid-druidoftheclaw",
+    ["야생추적자"] = "talents-heroclass-druid-wildstalker",
+    ["불꽃형성자"] = "talents-heroclass-evoker-flameshaper",
+    ["비늘사령관"] = "talents-heroclass-evoker-scalecommander",
+    ["시간 감시자"] = "talents-heroclass-evoker-chronowarden",
+    ["어둠순찰자"] = "talents-heroclass-hunter-darkranger",
+    ["파수꾼"] = "talents-heroclass-hunter-sentinel",
+    ["무리의 지도자"] = "talents-heroclass-hunter-packleader",
+    ["서리불꽃"] = "talents-heroclass-mage-frostfire",
+    ["주문술사"] = "talents-heroclass-mage-spellslinger",
+    ["성난태양"] = "talents-heroclass-mage-sunfury",
+    ["천신의 대변자"] = "talents-heroclass-monk-conduitofthecelestials",
+    ["음영파"] = "talents-heroclass-monk-shadopan",
+    ["조화의 종사"] = "talents-heroclass-monk-masterofharmony",
+    ["태양의 사자"] = "talents-heroclass-paladin-heraldofthesun",
+    ["빛의 대장장이"] = "talents-heroclass-paladin-lightsmith",
+    ["기사단"] = "talents-heroclass-paladin-templar",
+    ["집정관"] = "talents-heroclass-priest-archon",
+    ["예언자"] = "talents-heroclass-priest-oracle",
+    ["공허술사"] = "talents-heroclass-priest-voidweaver",
+    ["죽음추적자"] = "talents-heroclass-rogue-deathstalker",
+    ["운명결속"] = "talents-heroclass-rogue-fatebound",
+    ["기만자"] = "talents-heroclass-rogue-trickster",
+    ["선견자"] = "talents-heroclass-shaman-farseer",
+    ["폭풍인도자"] = "talents-heroclass-shaman-stormbringer",
+    ["토템술사"] = "talents-heroclass-shaman-totemic",
+    ["악마학자"] = "talents-heroclass-warlock-diabolist",
+    ["지옥소환사"] = "talents-heroclass-warlock-hellcaller",
+    ["영혼 수확자"] = "talents-heroclass-warlock-soulharvester",
+    ["거신"] = "talents-heroclass-warrior-colossus",
+    ["학살자"] = "talents-heroclass-warrior-slayer",
+    ["산왕"] = "talents-heroclass-warrior-mountainthane",
+    ["천신합일"] = "talents-heroclass-monk-conduitofthecelestials",
+    ["운명결속자"] = "talents-heroclass-rogue-fatebound",
+    ["거인"] = "talents-heroclass-warrior-colossus",
 }
 
+local function IsAtlas(name)
+    return type(name) == "string" and C_Texture.GetAtlasInfo(name) ~= nil
+end
+
+-- 반환값은 아틀라스 이름. 게임이 준 값을 먼저 쓰고, 없으면 영웅특성 이름으로 찾음
 ResolveHeroIcon = function(heroName, rawIcon)
+    if IsAtlas(rawIcon) then return rawIcon end
     heroName = CleanHeroName(heroName)
-    if heroName and HERO_TALENT_ICON_PATHS[heroName] then
-        return HERO_TALENT_ICON_PATHS[heroName]
-    end
-    if IsUsableIconPath(rawIcon) then
-        return rawIcon
-    end
+    local atlas = heroName and HERO_TALENT_ICON_PATHS[heroName]
+    if IsAtlas(atlas) then return atlas end
     return nil
+end
+
+function SGSX.HeroTag(atlas, size)
+    return "|A:" .. atlas .. ":" .. size .. ":" .. size .. "|a "
+end
+
+-- /hbicon : 영웅특성과 그림이 맞게 연결됐는지 눈으로 확인
+SLASH_HANBAMICON1 = "/hbicon"
+SlashCmdList["HANBAMICON"] = function()
+    for name, atlas in pairs(HERO_TALENT_ICON_PATHS) do
+        print(IsAtlas(atlas) and (SGSX.HeroTag(atlas, 24) .. name) or (name .. " - |cffff4040그림 없음|r " .. atlas))
+    end
 end
 
 local btnBorder = minimapBtn:CreateTexture(nil, "BACKGROUND")
@@ -700,11 +681,12 @@ local function UpdateButtonIcon()
             -- 뭐라도 항상 보이게: 일단 스펙 아이콘(확실히 나오는 것)을 깔아두고,
             -- 이름 매칭에 성공하면 그걸로 덮어씀. 실패해도 최소한 빈칸은 안 남음.
             heroStackIcon:SetTexture(iconPath)
+            heroStackIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             heroStackIcon:Show()
             heroStackBorder:Show()
             local resolvedIcon = ResolveHeroIcon(heroName, heroIcon)
             if resolvedIcon then
-                heroStackIcon:SetTexture(resolvedIcon)
+                heroStackIcon:SetAtlas(resolvedIcon)
             end
         else
             heroStackLabel:Hide()
@@ -886,7 +868,7 @@ minimapBtn:SetScript("OnEnter", function(self)
         local curHeroName, curHeroIcon = GetHeroTalentInfo()
         if curHeroName then
             local resolved = ResolveHeroIcon(curHeroName, curHeroIcon)
-            local iconTag = resolved and ("|T" .. resolved .. ":18:18:0:-1|t ") or ""
+            local iconTag = resolved and (SGSX.HeroTag(resolved, 18)) or ""
             GameTooltip:AddLine("현재 영웅특성: " .. iconTag .. curHeroName, 1, 0.82, 0)
         end
 
@@ -895,7 +877,7 @@ minimapBtn:SetScript("OnEnter", function(self)
             GameTooltip:AddLine("등록된 특성: " .. (info.talentName or "-"), 1, 1, 1)
             if info.heroName then
                 local resolved = ResolveHeroIcon(info.heroName, info.heroIcon)
-                local iconTag = resolved and ("|T" .. resolved .. ":18:18:0:-1|t ") or ""
+                local iconTag = resolved and (SGSX.HeroTag(resolved, 18)) or ""
                 GameTooltip:AddLine("등록된 영웅특성: " .. iconTag .. info.heroName, 1, 1, 1)
             end
         else
@@ -1152,7 +1134,7 @@ local function ShowStatusWindowImpl()
         if info then
             local resolved = ResolveHeroIcon(info.heroName, info.heroIcon)
             if resolved then
-                iconTag = iconTag .. ("|T" .. resolved .. ":20:20:0:-1|t ")
+                iconTag = iconTag .. (SGSX.HeroTag(resolved, 20))
             end
         end
 
@@ -7006,7 +6988,7 @@ SlashCmdList["HANBAM"] = function(msg)
             local db = GetDB()
             for spec, info in pairs(db) do
                 local specName = select(2, GetSpecializationInfo(spec))
-                local iconTag = ResolveHeroIcon(info.heroName, info.heroIcon); iconTag = iconTag and ("|T" .. iconTag .. ":16:16:0:-1|t ") or ""
+                local iconTag = ResolveHeroIcon(info.heroName, info.heroIcon); iconTag = iconTag and (SGSX.HeroTag(iconTag, 16)) or ""
                 print(("%s스펙 %d (%s) → 장비: %s / 특성: %s%s")
                     :format(iconTag, spec, specName or "?", info.gear or "없음", info.talentName or "없음",
                         info.heroName and (" (영웅특성: " .. info.heroName .. ")") or ""))
@@ -7020,7 +7002,7 @@ SlashCmdList["HANBAM"] = function(msg)
         local db = GetDB()
         for spec, info in pairs(db) do
             local specName = select(2, GetSpecializationInfo(spec))
-            local iconTag = ResolveHeroIcon(info.heroName, info.heroIcon); iconTag = iconTag and ("|T" .. iconTag .. ":16:16:0:-1|t ") or ""
+            local iconTag = ResolveHeroIcon(info.heroName, info.heroIcon); iconTag = iconTag and (SGSX.HeroTag(iconTag, 16)) or ""
             print(("%s스펙 %d (%s) → 장비: %s / 특성: %s%s")
                 :format(iconTag, spec, specName or "?", info.gear or "없음", info.talentName or "없음",
                     info.heroName and (" (영웅특성: " .. info.heroName .. ")") or ""))
@@ -11327,16 +11309,16 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
+SGSX.VERSION = "2.4.0" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 해제 아이콘에 남은 시간과 중첩 수 표시 수정
-- 특성 적용 시전바 오류 줄이기
-- 업데이트 안내 창 추가 (/hbnew 로 다시 보기)
+- 자동 업데이트와 롤백 도구 추가 (hanbam.bat)
+- 영웅특성 아이콘을 게임 기본 그림으로 변경 (/hbicon 으로 확인)
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
 function SGSX.InitUpdateNotice()
     local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-    local version = getMeta("HanbamNaneunHanbang", "Version") or "0.0.0"
+    local version = SGSX.VERSION or getMeta("HanbamNaneunHanbang", "Version")
     local frame
 
     local function Show()
