@@ -6440,6 +6440,7 @@ local function BuildSettingsUI()
         } },
         { title = "아이템 · 툴팁", items = {
             Feature("bagIlvl", "INV_Misc_Bag_08", "가방 아이템 레벨", "가방 속 무기 · 방어구에 아이템 레벨을 표시해요", Flag("bagIlvl", true, function() Call("BagIlvlApply") end)),
+            Feature("ttExpac", "INV_Misc_Book_09", "확장팩 표시", "어느 확장팩 아이템인지 알려줘요", Flag("ttExpac", true)),
             Feature("ttSource", "INV_Misc_Map_01", "던전 장비 획득처", "어느 던전 · 보스에서 나오는지 알려줘요", Flag("ttSource", true)),
             Feature("ttMat", "INV_Fabric_Silk_01", "재료 용도", "이 재료가 어떤 제작에 쓰이는지 알려줘요", Flag("ttMat", true)),
             Feature("ttPrice", "INV_Misc_Coin_02", "경매장 시세", "시세 · 변동 · 시세차익을 보여줘요", Flag("ttPrice", true), nil, {
@@ -8248,8 +8249,50 @@ do
         return total / rec[2]
     end
 
+    local EXPAC = { [0] = "오리지널", "불타는 성전", "리치 왕의 분노", "대격변", "판다리아의 안개",
+        "드레노어의 전쟁군주", "군단", "격전의 아제로스", "어둠땅", "용군단", "내부전쟁", "한밤" }
+
+    -- 게임은 구렁 획득처를 알려주지 않아서, 구렁 안에서 직접 얻은 장비를 기록해 둠
+    local function CurrentDelve()
+        local name, _, difficulty = GetInstanceInfo()
+        if difficulty == 208 or (C_PartyInfo and C_PartyInfo.IsDelveInProgress and C_PartyInfo.IsDelveInProgress()) then
+            return Safe(name)
+        end
+    end
+    local lootFrame = CreateFrame("Frame")
+    lootFrame:RegisterEvent("CHAT_MSG_LOOT")
+    lootFrame:RegisterEvent("SHOW_LOOT_TOAST")
+    lootFrame:SetScript("OnEvent", function(_, event, ...)
+        local delve = CurrentDelve()
+        if not delve then return end
+        local link
+        if event == "CHAT_MSG_LOOT" then
+            local msg, guid = ..., select(12, ...)
+            if Safe(msg) and Safe(guid) and guid == UnitGUID("player") then link = msg end
+        else
+            local kind, item = ...
+            if kind == "item" then link = Safe(item) end
+        end
+        local id = link and tonumber(link:match("item:(%d+)"))
+        if not id then return end
+        local classID = select(6, GetInstant(id))
+        if classID == 2 or classID == 4 then
+            local a = Acc()
+            a.delveLoot = a.delveLoot or {}
+            a.delveLoot[id] = delve
+        end
+    end)
+
     local function AddLines(tt, id)
         local classID = ClassOf(id)
+
+        if On("ttExpac") then
+            local expac = select(15, GetInfo(id))
+            if expac and EXPAC[expac] then Fmt(tt, "확장팩", EXPAC[expac]) end
+        end
+
+        local delve = On("ttSource") and Acc().delveLoot and Acc().delveLoot[id]
+        if delve then Fmt(tt, "획득처", "구렁 · |cffff9a1f" .. delve .. "|r") end
 
         if On("ttSource") and (classID == 2 or classID == 4) then
             local s = ej.map[id]
@@ -8309,7 +8352,7 @@ do
     local dbg = { hits = 0, err = nil }
     local function OnItemTooltip(tt, data)
         dbg.hits = dbg.hits + 1
-        if not (On("ttSource") or On("ttMat") or On("ttPrice")) then return end
+        if not (On("ttExpac") or On("ttSource") or On("ttMat") or On("ttPrice")) then return end
         if InCombatLockdown() or (tt.IsForbidden and tt:IsForbidden()) then return end
         local id = data and Safe(data.id)
         if type(id) ~= "number" then return end
@@ -11309,9 +11352,10 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
-SGSX.VERSION = "2.4.1" -- TOC 의 Version 과 같이 올릴 것
+SGSX.VERSION = "2.4.2" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 공허상흔 아이콘이 안 나오던 문제 수정
+- 아이템 툴팁에 확장팩 이름 표시
+- 구렁에서 얻은 장비는 획득처에 구렁 이름 표시 (이번 버전부터 얻은 것)
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
