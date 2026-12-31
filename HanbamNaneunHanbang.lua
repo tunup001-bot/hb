@@ -10637,6 +10637,34 @@ end
         end)
         return ok and res == true
     end
+    -- 기절·공포는 자축/범욕으로 안 풀리므로 제외
+    local function SelfStunned()
+        local ok, res = pcall(function()
+            for n = 1, (C_LossOfControl.GetActiveLossOfControlDataCount() or 0) do
+                local d = C_LossOfControl.GetActiveLossOfControlData(n)
+                local t = d and not IsSecret(d.locType) and d.locType
+                if t == "STUN" or t == "STUN_MECHANIC" or t == "FEAR" or t == "FEAR_MECHANIC" or t == "CONFUSE" then return true end
+            end
+        end)
+        return ok and res == true
+    end
+    -- 디버프 툴팁 문구로 판별: "snare"=속박·감속, "hard"=기절·공포 등, nil=알 수 없음
+    local function TipKind(unit)
+        local hard
+        for n = 1, 40 do
+            local ok, a = pcall(GetAura, unit, n, "HARMFUL")
+            if not ok or not a then break end
+            local t = TipText(unit, n)
+            if t then
+                if TextSnare(t) then return "snare" end
+                local d = t:lower()
+                for _, w in ipairs({ "공포", "기절", "행동 불", "혼란", "수면", "stun", "fear" }) do
+                    if d:find(w, 1, true) then hard = "hard" end
+                end
+            end
+        end
+        return hard
+    end
     local function UpdateCell(r, i)
         local c = cells[r][i]
         if not c then return end
@@ -10645,6 +10673,15 @@ end
             -- 공개된 오라만 사용한다. 읽을 수 없는 값은 표시하지 않는다.
             local ok, found = pcall(FindAura, r, UNITS[i])
             if ok then info = found end
+            -- 전투 중에는 디버프 ID가 숨겨지므로, 디버프가 있고 이동 속도가 줄었으면 이동 방해로 판단
+            if r == 2 and not info then
+                local u = UNITS[i]
+                local okA, aura = pcall(GetAura, u, 1, "HARMFUL")
+                if okA and aura then
+                    local kind = TipKind(u)
+                    if kind == "snare" or (kind ~= "hard" and Slowed(u) and not (u == "player" and SelfStunned())) then info = {} end
+                end
+            end
         end
         Arm(r, i, info ~= nil)
         if useAC and r == 1 then c:Hide() return end   -- 해제 줄 표시는 AuraContainer 가 담당
@@ -10655,6 +10692,7 @@ end
             local n = info.count
             c.cnt:SetText((type(n) == "number" and n > 1) and tostring(n) or "")
             c.durObj = nil
+            c.dur:SetText("")
             pcall(function() c.durObj = C_UnitAuras.GetAuraDuration(UNITS[i], info.id) end)
             pcall(function() c.cnt:SetText(C_UnitAuras.GetAuraApplicationDisplayCount(UNITS[i], info.id, 2, 999)) end)
             c.dur:SetAlpha(1)
@@ -11360,9 +11398,9 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
-SGSX.VERSION = "2.4.4" -- TOC 의 Version 과 같이 올릴 것
+SGSX.VERSION = "2.4.5" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 파티 찾기 창: 배경색 없이 직업 아이콘만 크게 표시
+- 전투 중 속박·감속에 걸리면 자축/범의 욕망 알림이 안 뜨던 문제 수정
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
