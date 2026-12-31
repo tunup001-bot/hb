@@ -3820,20 +3820,21 @@ do
         return nil
     end
 
+    -- 배경 없이 직업 아이콘만 크게. 빈 자리는 비워 둠
     local function SetSlot(slot, m)
-        if not m or not m.class then
-            slot.bg:SetColorTexture(0.22, 0.22, 0.25, 0.7)
-            slot.icon:SetColorTexture(0.1, 0.1, 0.12, 0.8)
-            slot.role:Hide()
-            return
+        slot.icon:SetShown(m ~= nil and m.class ~= nil)
+        if not m or not m.class then return end
+        local atlas = "classicon-" .. tostring(m.class):lower()
+        if HasAtlas(atlas) then
+            slot.icon:SetAtlas(atlas)
+        else
+            slot.icon:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
+            local tc = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[m.class]
+            if tc then slot.icon:SetTexCoord(unpack(tc)) end
         end
-        local c = (RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.class]) or { r = 0.6, g = 0.6, b = 0.6 }
-        slot.bg:SetColorTexture(c.r, c.g, c.b, 1)
-        local atlas = "groupfinder-icon-class-" .. tostring(m.class):lower()
-        if HasAtlas(atlas) then slot.icon:SetAtlas(atlas) else slot.icon:SetColorTexture(c.r * 0.6, c.g * 0.6, c.b * 0.6, 1) end
-        local ra = m.role and ROLE_ATLAS[m.role]
-        if ra and HasAtlas(ra) then slot.role:SetAtlas(ra); slot.role:Show() else slot.role:Hide() end
     end
+
+    local ROLE_ORDER = { TANK = 1, HEALER = 2, DAMAGER = 3 }
 
     local function BrowserFill()
         if not browser or not browser:IsShown() then return end
@@ -3880,10 +3881,11 @@ do
                 for k = 1, num do local m = MemberOf(e.id, k); if m then row.members[#row.members + 1] = m end end
             else
                 row.counts:Hide()
+                for k = 1, num do local m = MemberOf(e.id, k); if m then row.members[#row.members + 1] = m end end
+                -- 역할 표시 대신 탱, 힐, 딜 순서로 놓음
+                table.sort(row.members, function(x, y) return (ROLE_ORDER[x.role] or 4) < (ROLE_ORDER[y.role] or 4) end)
                 for k = 1, 5 do
-                    local m = (k <= num) and MemberOf(e.id, k) or nil
-                    if m then row.members[#row.members + 1] = m end
-                    SetSlot(row.slots[k], m)
+                    SetSlot(row.slots[k], row.members[k])
                     row.slots[k]:Show()
                 end
             end
@@ -3990,11 +3992,9 @@ do
             r.slots = {}
             for k = 1, 5 do
                 local sl = CreateFrame("Frame", nil, r)
-                sl:SetSize(24, 24)
-                sl:SetPoint("RIGHT", r, "RIGHT", -8 - (5 - k) * 28, 0)
-                sl.bg = sl:CreateTexture(nil, "BACKGROUND"); sl.bg:SetAllPoints()
-                sl.icon = sl:CreateTexture(nil, "ARTWORK"); sl.icon:SetPoint("TOPLEFT", 1, -1); sl.icon:SetPoint("BOTTOMRIGHT", -1, 1)
-                sl.role = sl:CreateTexture(nil, "OVERLAY"); sl.role:SetSize(12, 12); sl.role:SetPoint("BOTTOMRIGHT", 4, -4)
+                sl:SetSize(32, 32)
+                sl:SetPoint("RIGHT", r, "RIGHT", -8 - (5 - k) * 35, 0)
+                sl.icon = sl:CreateTexture(nil, "ARTWORK"); sl.icon:SetAllPoints()
                 r.slots[k] = sl
             end
             r.counts = r:CreateFontString(nil, "OVERLAY"); r.counts:SetFont(fontPath, 12, "")
@@ -11360,9 +11360,9 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
-SGSX.VERSION = "2.4.3" -- TOC 의 Version 과 같이 올릴 것
+SGSX.VERSION = "2.4.4" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 전투 중 소모품 바를 드래그하면 뜨던 차단 오류 수정
+- 파티 찾기 창: 배경색 없이 직업 아이콘만 크게 표시
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
