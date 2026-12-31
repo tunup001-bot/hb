@@ -9220,12 +9220,20 @@ do
         b:SetScript("OnDragStart", function()
             if CS().locked ~= false or not IsShiftKeyDown() or InCombatLockdown() then return end
             bar:StartMoving()
+            bar.moving = true
         end)
-        b:SetScript("OnDragStop", function()
+        -- 바는 전투 중 보호 상태라, 실제로 옮기던 중일 때만 멈춤
+        local function StopBar()
+            if not bar.moving or InCombatLockdown() then return end
+            bar.moving = nil
             bar:StopMovingOrSizing()
             local p, _, rp, x, y = bar:GetPoint()
             CS().point = { p, rp, x, y }
-        end)
+        end
+        b:SetScript("OnDragStop", StopBar)
+        -- 옮기는 중에 전투가 시작되면 잠기기 직전에 멈춤
+        b:RegisterEvent("PLAYER_REGEN_DISABLED")
+        b:SetScript("OnEvent", StopBar)
         buttons[i] = b
         return b
     end
@@ -11352,10 +11360,9 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
-SGSX.VERSION = "2.4.2" -- TOC 의 Version 과 같이 올릴 것
+SGSX.VERSION = "2.4.3" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 아이템 툴팁에 확장팩 이름 표시
-- 구렁에서 얻은 장비는 획득처에 구렁 이름 표시 (이번 버전부터 얻은 것)
+- 전투 중 소모품 바를 드래그하면 뜨던 차단 오류 수정
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
