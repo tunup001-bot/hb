@@ -8144,7 +8144,7 @@ do
         local token = scan.token
         Say("경매장 가격을 읽는 중... 끝날 때까지 잠시 걸려요")
         C_AuctionHouse.ReplicateItems()
-        C_Timer.After(30, function()
+        C_Timer.After(180, function() -- 목록이 크면 응답이 늦어서 3분까지 기다림
             if scan.active and scan.token == token and not scan.running then
                 scan.active = false
                 Acc().ahFail = time()
@@ -11401,9 +11401,9 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
-SGSX.VERSION = "2.4.6" -- TOC 의 Version 과 같이 올릴 것
+SGSX.VERSION = "2.4.7" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 경매장이 응답하지 않을 때 열 때마다 뜨던 안내 반복 수정
+- 경매장 전체 읽기를 30초 대신 3분까지 기다림
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
