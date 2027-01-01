@@ -4654,7 +4654,7 @@ function SGSX.PlaceSeasonCell(c, iconSize, nameW, valW, wkW)
 end
 
 -- 오늘의 풍요 구렁 (한밤 4개 지역의 구렁 중 지도에 "풍요" 표시가 붙은 것)
-local DELVE_ZONES = { 2395, 2437, 2413, 2405 } -- 영원노래 숲, 줄아만, 하란다르, 공허폭풍
+local DELVE_ZONES = { 2395, 2437, 2413, 2405, 2424, 2393 } -- 영원노래 숲, 줄아만, 하란다르, 공허폭풍, 쿠엘다나스 섬, 실버문
 local DELVE_ZONE_SET = {}
 for _, m in ipairs(DELVE_ZONES) do DELVE_ZONE_SET[m] = true end
 local function ZoneOfMap(mapID)
@@ -4674,12 +4674,15 @@ local KNOWN_DELVE_ZONE = {
     ["기억의 만"] = 2413,       -- 하란다르
     ["응어리의 구덩이"] = 2413, -- 하란다르
     ["태양학살자 성소"] = 2405, -- 공허폭풍
+    ["무리해 광장"] = 2424,     -- 쿠엘다나스 섬
 }
 local DELVE_ZONE_COLOR = {
     [2395] = { 0.55, 0.90, 0.45 }, -- 영원노래 숲
     [2437] = { 1.00, 0.62, 0.25 }, -- 줄아만
     [2413] = { 0.35, 0.95, 0.75 }, -- 하란다르
     [2405] = { 0.78, 0.55, 1.00 }, -- 공허폭풍
+    [2424] = { 1.00, 0.85, 0.35 }, -- 쿠엘다나스 섬
+    [2393] = { 1.00, 0.45, 0.45 }, -- 실버문
 }
 local function IsBountifulPOI(info)
     if not info then return false end
@@ -11401,9 +11404,9 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
-SGSX.VERSION = "2.4.7" -- TOC 의 Version 과 같이 올릴 것
+SGSX.VERSION = "2.4.8" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 경매장 전체 읽기를 30초 대신 3분까지 기다림
+- 풍요로운 구덩이 목록에 무리해 광장(쿠엘다나스 섬)과 실버문 구렁이 빠지던 문제 수정
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
