@@ -8124,9 +8124,40 @@ do
 
     local function FinishScan(n)
         scan.active = false
-        Acc().ahLast, Acc().ahFail = time(), nil
+        Acc().ahLast = time()
         Say("경매장 가격 " .. n .. "종 저장 완료")
         if n > 0 then ShowPopup(n) end
+    end
+
+    local bar
+    local function ShowBar()
+        if not bar then
+            bar = CreateFrame("StatusBar", nil, UIParent)
+            bar:SetSize(340, 22)
+            bar:SetPoint("TOP", UIParent, "TOP", 0, -100)
+            bar:SetFrameStrata("FULLSCREEN_DIALOG")
+            bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+            bar:SetStatusBarColor(0.1, 0.6, 0.2, 0.95)
+            bar:SetMinMaxValues(0, 1)
+            local bg = bar:CreateTexture(nil, "BACKGROUND")
+            bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.8)
+            bar.t = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            bar.t:SetPoint("CENTER")
+            bar:SetScript("OnUpdate", function(self)
+                if not scan.active then self:Hide() return end
+                if scan.running and (scan.total or 0) > 0 then
+                    local f = scan.done / scan.total
+                    self:SetValue(f)
+                    self.t:SetText(("경매장 가격 저장 중 %d%%"):format(f * 100))
+                else
+                    local sec = GetTime() - scan.began
+                    self:SetValue(math.min(sec / 180, 1))
+                    self.t:SetText(("서버 응답 기다리는 중 %d초 (최대 180초)"):format(sec))
+                end
+            end)
+        end
+        scan.began, scan.done, scan.total = GetTime(), 0, 0
+        bar:Show()
     end
 
     local function StartScan(force)
@@ -8140,9 +8171,8 @@ do
             Say("마지막 가격 저장이 " .. Age(a.ahLast) .. "이라 이번엔 건너뜁니다. (/hb ah 로 다시 읽기, 서버 제한 15분)")
             return
         end
-        -- 서버가 응답하지 않았으면 하루 동안 자동 시도를 하지 않음 (/hb ah 는 항상 시도)
-        if not force and a.ahFail and time() - a.ahFail < 86400 then return end
-        scan.active, scan.running = true, false
+                scan.active, scan.running = true, false
+        ShowBar()
         scan.token = (scan.token or 0) + 1
         local token = scan.token
         Say("경매장 가격을 읽는 중... 끝날 때까지 잠시 걸려요")
@@ -8150,8 +8180,7 @@ do
         C_Timer.After(180, function() -- 목록이 크면 응답이 늦어서 3분까지 기다림
             if scan.active and scan.token == token and not scan.running then
                 scan.active = false
-                Acc().ahFail = time()
-                Say("경매장이 전체 읽기에 응답하지 않아 하루 동안 자동 시도를 멈춥니다. 카테고리를 열면 가격이 저장돼요. (다시 시도: /hb ah)")
+                Say("경매장이 응답하지 않아요. 15분 뒤 경매장을 다시 열거나 /hb ah 를 입력하세요.")
             end
         end)
     end
@@ -8169,6 +8198,7 @@ do
         local function Chunk()
             if not scan.active then scan.running = false return end
             local stop = math.min(i + 400, n)
+            scan.done, scan.total = i, n
             while i < stop do
                 local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID =
                     C_AuctionHouse.GetReplicateItemInfo(i)
@@ -8413,7 +8443,11 @@ do
                 C_Timer.After(1.5, function() tsPending = false; pcall(ScanProfession) end)
             end
         elseif event == "AUCTION_HOUSE_SHOW" then
-            if On("ttPrice") and On("ttAhAuto") then StartScan(false) end
+            if On("ttPrice") and On("ttAhAuto") then
+                C_Timer.After(3, function()
+                    if AuctionHouseFrame and AuctionHouseFrame:IsShown() then StartScan(false) end
+                end)
+            end
         elseif event == "AUCTION_HOUSE_CLOSED" then
             if scan.active then scan.active = false; scan.running = false end
             if pop then pop:Hide() end
@@ -11404,9 +11438,10 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
-SGSX.VERSION = "2.4.8" -- TOC 의 Version 과 같이 올릴 것
+SGSX.VERSION = "2.4.9" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 풍요로운 구덩이 목록에 무리해 광장(쿠엘다나스 섬)과 실버문 구렁이 빠지던 문제 수정
+- 경매장 자동 시세 읽기 수정 (연 뒤 3초 후 시작, 하루 차단 해제)
+- 화면 위쪽에 시세 읽기 진행률 막대 표시
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
