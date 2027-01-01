@@ -8121,7 +8121,7 @@ do
 
     local function FinishScan(n)
         scan.active = false
-        Acc().ahLast = time()
+        Acc().ahLast, Acc().ahFail = time(), nil
         Say("경매장 가격 " .. n .. "종 저장 완료")
         if n > 0 then ShowPopup(n) end
     end
@@ -8137,6 +8137,8 @@ do
             Say("마지막 가격 저장이 " .. Age(a.ahLast) .. "이라 이번엔 건너뜁니다. (/hb ah 로 다시 읽기, 서버 제한 15분)")
             return
         end
+        -- 서버가 응답하지 않았으면 하루 동안 자동 시도를 하지 않음 (/hb ah 는 항상 시도)
+        if not force and a.ahFail and time() - a.ahFail < 86400 then return end
         scan.active, scan.running = true, false
         scan.token = (scan.token or 0) + 1
         local token = scan.token
@@ -8145,7 +8147,8 @@ do
         C_Timer.After(30, function()
             if scan.active and scan.token == token and not scan.running then
                 scan.active = false
-                Say("경매장이 응답하지 않아요. 서버 제한(15분)이거나 지원되지 않을 수 있어요. 경매장에서 카테고리를 열어도 가격이 저장됩니다.")
+                Acc().ahFail = time()
+                Say("경매장이 전체 읽기에 응답하지 않아 하루 동안 자동 시도를 멈춥니다. 카테고리를 열면 가격이 저장돼요. (다시 시도: /hb ah)")
             end
         end)
     end
@@ -11398,9 +11401,9 @@ end
 
 -- ===== 업데이트 안내 =====
 -- 새 버전을 낼 때: TOC 의 Version 을 올리고 아래 내용을 바꾸면 접속 때 한 번 팝업됨
-SGSX.VERSION = "2.4.5" -- TOC 의 Version 과 같이 올릴 것
+SGSX.VERSION = "2.4.6" -- TOC 의 Version 과 같이 올릴 것
 SGSX.NOTES = [[
-- 전투 중 속박·감속에 걸리면 자축/범의 욕망 알림이 안 뜨던 문제 수정
+- 경매장이 응답하지 않을 때 열 때마다 뜨던 안내 반복 수정
 ]]
 SGSX.URL = "https://github.com/tunup001-bot/hb/releases/latest"
 
